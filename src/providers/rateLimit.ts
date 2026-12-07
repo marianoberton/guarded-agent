@@ -1,8 +1,8 @@
 /**
  * Requests-per-second limiter shared across concurrent callers.
  *
- * Ported from the Jev client that has been running against OpenRouter
- * (jevmail/jev.py). OpenRouter allows 1200 req/min; the default leaves margin
+ * Ported from an earlier Python Jev client that calls it through OpenRouter.
+ * OpenRouter allows 1200 req/min; the default leaves margin
  * rather than discovering the ceiling in production.
  */
 export class RateLimiter {

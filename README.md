@@ -6,7 +6,7 @@
 
 A TypeScript runtime for conversational agents that run inside a real operation — where a wrong answer costs money, and "we told the model not to" is not a control.
 
-These are the patterns behind Raudo, a WhatsApp agent platform for car dealerships I'm building ([fomolabs.ai/labs/raudo](https://fomolabs.ai/labs/raudo)). The product stays private; the mechanisms are here, with invented data.
+These are the patterns behind Raudo, a WhatsApp agent platform for car dealerships ([fomolabs.ai/labs/raudo](https://fomolabs.ai/labs/raudo)). The product stays private; the mechanisms are here, with invented data.
 
 ---
 
@@ -42,7 +42,7 @@ The middle tier is the part that is not obvious. Classification, escalation and 
 
 ## What that buys you
 
-Two real runs of the same agent, from `npm run example`. The first is a stock question:
+Two runs of the same agent against the live APIs, from `npm run example`, pasted from one session. The output is not committed, and timings and costs move from run to run. The first is a stock question:
 
 ```
 code  preCheck               ok                        0ms
@@ -77,7 +77,7 @@ That output is `explain(turn)`, and it is the reason the trace records `by` on e
 
 ## What it costs
 
-Measured with `npm run compare`, which runs one real turn across several responders and reports what OpenRouter actually billed:
+From one run of `npm run compare`, which sends one real turn to several responders and reports what OpenRouter billed. That run's output is not committed, and costs vary between runs: the stock-question turn above, with the same first responder, works out to about $0.11 per 1,000 turns.
 
 | responder                      | called `lookupStock` |   latency | per 1,000 turns |
 | ------------------------------ | :------------------: | --------: | --------------: |
@@ -92,8 +92,11 @@ Classification runs on Jev at roughly $0.02 per thousand turns, which is what ma
 
 ## Install
 
+Not published to npm yet. Until it is, build it from source:
+
 ```bash
-npm install guarded-agent
+git clone https://github.com/marianoberton/guarded-agent && cd guarded-agent
+npm ci && npm run build
 ```
 
 ```ts
@@ -236,7 +239,7 @@ Evaluation stops at the first non-allow verdict. The rule is arbitrary but it ha
 
 WhatsApp allows a free-form reply only within 24 hours of the customer's last message. A model that has been _told_ about that deadline is not a mechanism — it is a suggestion that fails silently at 24 hours and one minute.
 
-So the window is computed from the store, in code, against an injected clock. Outside it, a configured template reopens the conversation or the message is deferred; either way the reply the agent had written comes back as `pendingText` rather than disappearing, and the trace says which happened. That is the difference between a deferred message and an agent that appears to have answered.
+So the window is computed from the store, in code, against an injected clock. Outside it, a configured template reopens the conversation, and the reply the agent had written travels with it as `pendingText`. With no template, the message is deferred: nothing is sent, no action comes back, and the trace records `deferred:<reason>`. The reply text itself is not returned. That is the difference between a deferred message and an agent that appears to have answered.
 
 `WebChannel` has no window at all. It mostly exists to keep the seam honest — with only one channel, the window would have quietly become part of the core instead of a property of one transport.
 
@@ -247,20 +250,20 @@ Three suites, each proving something the others cannot.
 ```bash
 npm test          # 158 tests · no network, no database, no API keys
 npm run test:db   #  11 tests · real Postgres via docker compose
-npm run test:live #   5 tests · real OpenRouter and Anthropic, costs about a cent
+npm run test:live #   5 tests · 3 against OpenRouter and Jev, 2 against Anthropic; each skips without its key
 ```
 
 The offline suite runs entirely on injected stubs, so it is fast, free and deterministic — including the byte-for-byte trace comparison above. The Postgres suite exists because `SKIP LOCKED` cannot be proven in a single process against an in-memory fake. The live suite exists because a request shape that typechecks is not a request shape the API accepts.
 
 `node scripts/check-fixtures.mjs` runs in CI and fails the build on anything resembling a real phone number, email or API key. Every fixture in this repository is invented; no client data appears anywhere in it, including the git history.
 
-The behavioural suites under [`evals/`](evals/) run with [agent-evals](https://github.com/marianoberton/agent-evals): the same turns, scored by deterministic rules and a calibrated Jev judge, replayed from cassettes so CI never calls a model.
+The behavioural suites under [`evals/`](evals/) are written for [agent-evals](https://github.com/marianoberton/agent-evals): the same turns, scored by deterministic rules and a calibrated Jev judge, replayed from cassettes so CI would never call a model. They are not wired in yet. agent-evals is not on npm, so `evals/` is excluded from the typecheck and does not run in CI ([`evals/README.md`](evals/README.md)).
 
 ## Limits
 
 - **Jev is not infallible.** It cannot return an invalid type. It can return a wrong valid one. Every threshold here belongs to the caller, and the honest way to choose one is to measure it against labelled outcomes — not to pick a number that sounds careful. `LlmClassifier` drops into the same slot for comparison, but its probabilities are the model's self-report and are not calibrated.
 - **The queue is at-least-once.** A worker that dies after sending but before committing will reprocess.
-- **`AnthropicProvider` has never run against the live API.** This project runs on OpenRouter and has no Anthropic key. Its translation is covered by tests in both directions, which is where format bugs live; the network path is unverified, and the README should say so rather than let you find out.
+- **`AnthropicProvider` has never run against the live API.** This project runs on OpenRouter and has no Anthropic key. Its translation is covered by tests in both directions, which is where format bugs live. [`tests/live/anthropic.live.test.ts`](tests/live/anthropic.live.test.ts) is written but skips without `ANTHROPIC_API_KEY`, so the network path is still unverified, and the README should say so rather than let you find out.
 - **No transport is included.** A channel owns its rules; you own its wire. There is deliberately no Meta API client here — a channel that needed one could not be unit-tested.
 - Not a workflow engine, not a RAG framework (retrieval is a tool), no UI, no multi-tenant plumbing.
 
@@ -286,7 +289,7 @@ npm run db:up && npm run example:express   # webhook + worker + Postgres
 
 ## Related
 
-[agent-evals](https://github.com/marianoberton/agent-evals) — a test runner for LLM agents that produces a number you can gate a deploy on: deterministic scorers for the failures that reach production, and a calibrated Jev judge for the ones that need semantics. This runtime is its reference consumer.
+[agent-evals](https://github.com/marianoberton/agent-evals) — a test runner for LLM agents that produces a number you can gate a deploy on: deterministic scorers for the failures that reach production, and a calibrated Jev judge for the ones that need semantics. The suites in [`evals/`](evals/) are written for it but not wired into CI yet.
 
 ## License
 

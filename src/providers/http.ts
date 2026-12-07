@@ -1,8 +1,8 @@
 import { ProviderError } from "./types.js";
 
 /**
- * Status codes worth another attempt. Ported from the Jev client that has been
- * running against OpenRouter in production (jevmail/jev.py).
+ * Status codes worth another attempt. Ported from an earlier Python Jev client
+ * that calls it through OpenRouter.
  */
 export const RETRYABLE_STATUS = new Set([408, 409, 425, 429, 500, 502, 503, 504]);
 

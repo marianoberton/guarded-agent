@@ -15,8 +15,7 @@ import type { Answers, QuestionMap } from "../classify/types.js";
  * questions barely moves the response time. One request per turn, never one
  * request per question.
  *
- * Wire format ported from the client already running in production
- * (jevmail/jev.py).
+ * Wire format ported from an earlier Python Jev client.
  */
 
 export interface JevOptions extends RetryOptions {
