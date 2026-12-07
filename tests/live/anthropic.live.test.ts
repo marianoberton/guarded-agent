@@ -6,11 +6,7 @@ import { AnthropicProvider } from "../../src/providers/anthropic.js";
 import { emptyConversation, runTurn } from "../../src/core/turn.js";
 import { standardGuards } from "../../src/guards/index.js";
 import { DEALERSHIP_QUESTIONS } from "../../examples/dealership/questions.js";
-import {
-  DEALERSHIP_TOOLS,
-  lookupStock,
-  SYSTEM_PROMPT,
-} from "../../examples/dealership/tools.js";
+import { DEALERSHIP_TOOLS, lookupStock, SYSTEM_PROMPT } from "../../examples/dealership/tools.js";
 
 /**
  * AnthropicProvider against the real Messages API. The translation is covered
@@ -48,8 +44,16 @@ live("AnthropicProvider against the live Messages API", () => {
             { id: "toolu_live_2", name: "lookupStock", args: { model: "Hilux", year: 2023 } },
           ],
         },
-        { role: "tool", toolCallId: "toolu_live_1", content: "A-1 Corolla 2022 automatic, USD 18,500" },
-        { role: "tool", toolCallId: "toolu_live_2", content: "No cars in stock match that search." },
+        {
+          role: "tool",
+          toolCallId: "toolu_live_1",
+          content: "A-1 Corolla 2022 automatic, USD 18,500",
+        },
+        {
+          role: "tool",
+          toolCallId: "toolu_live_2",
+          content: "No cars in stock match that search.",
+        },
       ],
     });
 
